@@ -1,0 +1,99 @@
+---
+name: zotero-annotate
+description: Write Zotero highlights and comments from a JSON annotation plan into a PDF already in a local Zotero library. Use when the user asks to annotate or highlight a paper in Zotero, wants key points marked while reading, or asks for an AI reading of a PDF as Zotero annotations.
+---
+
+# Zotero 批注写入
+
+把「页号 + 原文句子 + 中文批注」写成 Zotero 的原生高亮，用户在 Zotero 阅读器里直接看到，可搜索、可编辑、可导出。
+
+## 前置检查
+
+一次做完，不用重复：
+
+- Zotero **10.x 正在运行**（本地 API 在 `127.0.0.1:23119`）
+- Zotero 设置 → 高级 → 勾选「允许其他应用与本机 Zotero 通信」
+- `python -c "import pymupdf"` 有输出；否则 `pip install pymupdf`
+- 脚本：`scripts/zotero_annotate.py`（本 skill 目录下）
+
+## 批注计划格式
+
+```json
+{
+  "attachment": "EG86P5HN",
+  "annotations": [
+    {"page": 1, "quote": "heavy human burden", "color": "red", "comment": "核心问题：规约成本才是瓶颈"},
+    {"page": 8, "quote": "implies the post-condition", "color": "yellow", "comment": "推理核心"}
+  ]
+}
+```
+
+- `page` 从 **1** 开始，和 PDF 阅读器显示一致
+- `quote` 选**一行以内**的短句。跨行会被 PDF 断字（`im-posing`）打断，匹配失败
+- `color` 取 `red` / `yellow` / `green` / `blue` / `purple` / `orange` / `gray`
+- `comment` 写中文短句，一句话说清"为什么标它"
+
+## 配色约定
+
+| 颜色 | 语义 |
+|---|---|
+| `red` | 全文重点：这篇论文的核心主张、核心洞察、核心局限 |
+| `yellow` | 章节重点：某一节的关键机制、数字、结论 |
+
+默认给 **3 条红 + 8–10 条黄**。红色控制在 3–4 条，多了就等于没有重点。
+
+## 流程
+
+1. **找 attachment key**
+
+   ```bash
+   python scripts/zotero_annotate.py items --query "论文标题关键词"
+   ```
+
+   输出里 `attachment` 类型那一行就是 key。完成判据：拿到形如 `EG86P5HN` 的 8 位 key。
+
+2. **写计划文件**，放到临时目录，不要污染仓库。
+
+3. **干跑**（不写库）
+
+   ```bash
+   python scripts/zotero_annotate.py plan --pdf X.pdf --plan plan.json
+   ```
+
+   完成判据：每条都是 `OK`，没有 `WARN`。有 `WARN` 就改 `quote` 或去掉那条，直到干净。
+
+4. **授权并写入**
+
+   ```bash
+   KEY=$(python scripts/zotero_annotate.py authorize)
+   python scripts/zotero_annotate.py write --pdf X.pdf --plan plan.json --key "$KEY"
+   ```
+
+   授权时 Zotero 会弹窗，**必须提醒用户去点「允许」**，否则命令会挂 300 秒后超时。
+
+5. **核对**
+
+   ```bash
+   python scripts/zotero_annotate.py verify --attachment EG86P5HN
+   ```
+
+   完成判据：条数与计划一致。
+
+## 四个坑
+
+| 坑 | 现象 | 做法 |
+|---|---|---|
+| key 一次性 | `Invalid or expired API key` | 授权时带 `remember: true`，并在**同一个进程**里立刻写入 |
+| key 传递方式 | 用 header 报 `API key required` | 用 query 参数 `?key=` |
+| 缺排序字段 | HTTP 200，但条目进 `failed` | 必须给 `annotationSortIndex`，格式 `00003\|004851\|001237` |
+| 坐标原点 | 高亮上下翻转 | PyMuPDF 左上原点，Zotero 左下；`y' = 页高 - y` |
+
+## 写入前的告知
+
+写之前告诉用户：**几条红色、几条黄色、分别在第几页**。用户确认后再执行 `write`。
+
+## 边界
+
+- 只能写高亮（`highlight`）。`underline` / `note` / `image` 走同一套 API，本脚本没做
+- 不支持低于 10.x 的 Zotero：老版本没有本地 API 写入能力
+- 需要 PDF 已经在 Zotero 库里（脚本按 attachment key 定位）。外部 PDF 先用 Zotero 拖进去

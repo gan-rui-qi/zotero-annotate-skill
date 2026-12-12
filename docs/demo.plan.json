@@ -1,0 +1,77 @@
+{
+ "attachment": "ARXIV1706",
+ "annotations": [
+  {
+   "page": 1,
+   "quote": "dispensing with recurrence and convolutions",
+   "color": "red",
+   "comment": "核心主张：完全弃用循环和卷积，只靠注意力。"
+  },
+  {
+   "page": 1,
+   "quote": "28.4 BLEU",
+   "color": "red",
+   "comment": "核心结果：英德 28.4 BLEU，比此前最好（含集成）高 2 个点。"
+  },
+  {
+   "page": 4,
+   "quote": "pushing the softmax function into regions where it has extremely small gradients",
+   "color": "red",
+   "comment": "核心洞察：点积过大把 softmax 推进梯度极小区，所以要除以 √dk。"
+  },
+  {
+   "page": 5,
+   "quote": "jointly attend to information from different representation subspaces",
+   "color": "yellow",
+   "comment": "多头注意力：不同子空间、不同位置的信息可以同时关注。"
+  },
+  {
+   "page": 3,
+   "quote": "composed of a stack",
+   "color": "yellow",
+   "comment": "结构：编码器与解码器各堆叠 6 个相同层。"
+  },
+  {
+   "page": 3,
+   "quote": "around each of the two sub-layers",
+   "color": "yellow",
+   "comment": "每个子层后接残差连接 + LayerNorm。"
+  },
+  {
+   "page": 6,
+   "quote": "inject some information about the relative or absolute position",
+   "color": "yellow",
+   "comment": "没有循环和卷积，必须显式注入位置信息。"
+  },
+  {
+   "page": 7,
+   "quote": "4.5 million sentence pairs",
+   "color": "yellow",
+   "comment": "训练规模：WMT14 英德 450 万句对。"
+  },
+  {
+   "page": 9,
+   "quote": "vary the number of attention heads",
+   "color": "yellow",
+   "comment": "消融：单头不如多头，头太多也会退化。"
+  },
+  {
+   "page": 10,
+   "quote": "modalities other than text",
+   "color": "yellow",
+   "comment": "未来工作：把 Transformer 推广到文本以外的模态。"
+  },
+  {
+   "page": 2,
+   "quote": "draw global dependencies between input and output",
+   "color": "yellow",
+   "comment": "动机：注意力直接建模全局依赖，不用随距离传播。"
+  },
+  {
+   "page": 10,
+   "quote": "English constituency parsing",
+   "color": "yellow",
+   "comment": "泛化：在成分句法分析上也有效，不只会翻译。"
+  }
+ ]
+}

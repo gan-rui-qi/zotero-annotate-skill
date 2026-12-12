@@ -1,0 +1,17 @@
+{
+  "attachment": "REPLACE_WITH_8_CHAR_KEY",
+  "annotations": [
+    {
+      "page": 1,
+      "quote": "replace with a short phrase from page 1",
+      "color": "red",
+      "comment": "全文重点：一句话说明为什么标它"
+    },
+    {
+      "page": 1,
+      "quote": "another short phrase",
+      "color": "yellow",
+      "comment": "章节重点：这条属于哪一节的关键机制"
+    }
+  ]
+}

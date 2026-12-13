@@ -8,10 +8,22 @@
    "comment": "核心主张：完全弃用循环和卷积，只靠注意力。"
   },
   {
-   "page": 1,
-   "quote": "28.4 BLEU",
-   "color": "red",
-   "comment": "核心结果：英德 28.4 BLEU，比此前最好（含集成）高 2 个点。"
+   "page": 4,
+   "quote": "Attention(Q, K, V )",
+   "color": "blue",
+   "comment": "式(1) Scaled Dot-Product Attention：QK^T 除以 √dk 再 softmax，最后乘 V。"
+  },
+  {
+   "page": 3,
+   "quote": "composed of a stack",
+   "color": "yellow",
+   "comment": "§3.1 编码器与解码器各堆叠 6 个相同层。"
+  },
+  {
+   "page": 6,
+   "quote": "PE(pos,2i)",
+   "color": "blue",
+   "comment": "式(4) 位置编码：不同频率的正弦/余弦，让模型感知相对位置。"
   },
   {
    "page": 4,
@@ -21,57 +33,69 @@
   },
   {
    "page": 5,
-   "quote": "jointly attend to information from different representation subspaces",
+   "quote": "MultiHead(Q, K, V )",
+   "color": "blue",
+   "comment": "式(2) 多头：h 个并行注意力拼接后线性投影。"
+  },
+  {
+   "page": 5,
+   "quote": "8 parallel attention layers",
    "color": "yellow",
-   "comment": "多头注意力：不同子空间、不同位置的信息可以同时关注。"
+   "comment": "§3.2.2 头数 h=8，每头维度 dk=dv=64。"
   },
   {
    "page": 3,
-   "quote": "composed of a stack",
+   "quote": "We employ a residual connection",
    "color": "yellow",
-   "comment": "结构：编码器与解码器各堆叠 6 个相同层。"
-  },
-  {
-   "page": 3,
-   "quote": "around each of the two sub-layers",
-   "color": "yellow",
-   "comment": "每个子层后接残差连接 + LayerNorm。"
-  },
-  {
-   "page": 6,
-   "quote": "inject some information about the relative or absolute position",
-   "color": "yellow",
-   "comment": "没有循环和卷积，必须显式注入位置信息。"
+   "comment": "§3.1 每个子层后接残差连接 + LayerNorm。"
   },
   {
    "page": 7,
    "quote": "4.5 million sentence pairs",
    "color": "yellow",
-   "comment": "训练规模：WMT14 英德 450 万句对。"
+   "comment": "§5.3 WMT14 英德 450 万句对。"
+  },
+  {
+   "page": 5,
+   "quote": "FFN(x)",
+   "color": "blue",
+   "comment": "式(3) 位置前馈：两层线性 + ReLU，逐位置独立。"
+  },
+  {
+   "page": 1,
+   "quote": "28.4 BLEU",
+   "color": "red",
+   "comment": "核心结果：英德 28.4 BLEU，比此前最好（含集成）高 2 个点。"
+  },
+  {
+   "page": 8,
+   "quote": "Label Smoothing",
+   "color": "yellow",
+   "comment": "§5.4 标签平滑 ε=0.1：BLEU 升、困惑度降。"
   },
   {
    "page": 9,
    "quote": "vary the number of attention heads",
    "color": "yellow",
-   "comment": "消融：单头不如多头，头太多也会退化。"
-  },
-  {
-   "page": 10,
-   "quote": "modalities other than text",
-   "color": "yellow",
-   "comment": "未来工作：把 Transformer 推广到文本以外的模态。"
-  },
-  {
-   "page": 2,
-   "quote": "draw global dependencies between input and output",
-   "color": "yellow",
-   "comment": "动机：注意力直接建模全局依赖，不用随距离传播。"
+   "comment": "§6.1 消融：单头不如 8 头，头太多也会退化。"
   },
   {
    "page": 10,
    "quote": "English constituency parsing",
    "color": "yellow",
-   "comment": "泛化：在成分句法分析上也有效，不只会翻译。"
+   "comment": "§6.3 在成分句法分析上也能泛化。"
+  },
+  {
+   "page": 2,
+   "quote": "draw global dependencies",
+   "color": "yellow",
+   "comment": "§1 动机：注意力直接建模全局依赖，不必沿距离传播。"
+  },
+  {
+   "page": 5,
+   "quote": "jointly attend to information from different representation subspaces",
+   "color": "yellow",
+   "comment": "§3.2.2 多头让模型在不同子空间同时关注。"
   }
  ]
 }

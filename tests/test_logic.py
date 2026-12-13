@@ -112,3 +112,9 @@ def test_build_items_reports_missing_quote(tmp_path):
     items, problems = za.build_items(plan, doc, "AAAA1111")
     assert items == []
     assert problems and "not found" in problems[0]
+
+
+def test_default_semantics_covers_red_yellow_blue():
+    assert set(za.DEFAULT_SEMANTICS) == {"red", "yellow", "blue"}
+    for name in za.DEFAULT_SEMANTICS:
+        assert name in za.COLORS

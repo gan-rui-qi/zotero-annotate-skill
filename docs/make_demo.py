@@ -267,13 +267,16 @@ def main() -> int:
     parser.add_argument("--plan", required=True)
     parser.add_argument("--out", default=str(ROOT / "docs" / "demo.gif"))
     parser.add_argument("--max-frames", type=int, default=6)
+    parser.add_argument("--pick", default="", help="comma-separated plan indexes to render, in order")
     args = parser.parse_args()
 
     plan = za.load_plan(Path(args.plan))
     document = pymupdf.open(args.pdf)
 
     chosen = plan["annotations"]
-    if len(chosen) > args.max_frames:
+    if args.pick:
+        chosen = [plan["annotations"][int(i)] for i in args.pick.split(",") if i.strip()]
+    elif len(chosen) > args.max_frames:
         step = len(chosen) / args.max_frames
         chosen = [plan["annotations"][int(i * step)] for i in range(args.max_frames)]
 

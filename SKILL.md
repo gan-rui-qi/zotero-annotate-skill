@@ -85,6 +85,17 @@ description: Write Zotero highlights and comments from a JSON annotation plan in
 
    完成判据：条数与计划一致。
 
+## 重做批注
+
+已有批注要整体替换时，先清空再写，否则新旧会叠在一起：
+
+```bash
+python scripts/zotero_annotate.py delete --attachment EG86P5HN --key "$KEY"
+python scripts/zotero_annotate.py delete --attachment EG86P5HN --key "$KEY" --yes
+```
+
+第一条只列出将要删除的条目，第二条才真删。删除前先向用户确认条数。
+
 ## 四个坑
 
 | 坑 | 现象 | 做法 |
@@ -93,6 +104,7 @@ description: Write Zotero highlights and comments from a JSON annotation plan in
 | key 传递方式 | 用 header 报 `API key required` | 用 query 参数 `?key=` |
 | 缺排序字段 | HTTP 200，但条目进 `failed` | 必须给 `annotationSortIndex`，格式 `00003\|004851\|001237` |
 | 坐标原点 | 高亮上下翻转 | PyMuPDF 左上原点，Zotero 左下；`y' = 页高 - y` |
+| 删除报 428 | `If-Unmodified-Since-Version not provided` | 删除必须带条目版本号，`delete` 子命令已处理 |
 
 ## 写入前的告知
 

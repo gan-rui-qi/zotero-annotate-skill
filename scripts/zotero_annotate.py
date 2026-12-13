@@ -319,6 +319,21 @@ def write_items(items: list[dict[str, Any]], key: str) -> list[str]:
     return created
 
 
+def delete_annotations(keys: list[str], key: str) -> int:
+    """Remove annotations. Zotero requires the item version as a precondition."""
+    sid = server_id()
+    removed = 0
+    for item_key in keys:
+        version = get_json(f"{USER}/items/{item_key}")["version"]
+        request(
+            f"{USER}/items/{item_key}?key={key}",
+            method="DELETE",
+            headers={"Zotero-Server-ID": sid, "If-Unmodified-Since-Version": str(version)},
+        )
+        removed += 1
+    return removed
+
+
 # ---------------------------------------------------------------------------- cli
 
 
@@ -382,6 +397,23 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_delete(args: argparse.Namespace) -> int:
+    annotations = attachment_children(args.attachment)
+    if not annotations:
+        print("no annotations", file=sys.stderr)
+        return 1
+    for item in annotations:
+        data = item["data"]
+        print(f"  {item['key']:10s} p{data.get('annotationPageLabel'):>3s} "
+              f"{data.get('annotationColor')} {data.get('annotationText', '')[:44]}")
+    if not args.yes:
+        print(f"\n{len(annotations)} annotations would be deleted; rerun with --yes")
+        return 0
+    removed = delete_annotations([item["key"] for item in annotations], args.key)
+    print(f"\ndeleted {removed}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="zotero_annotate", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -413,6 +445,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("verify", help="list annotations on an attachment")
     p.add_argument("--attachment", required=True)
     p.set_defaults(func=cmd_verify)
+
+    p = sub.add_parser("delete", help="delete every annotation on an attachment")
+    p.add_argument("--attachment", required=True)
+    p.add_argument("--key", required=True, help="local API key from 'authorize'")
+    p.add_argument("--yes", action="store_true", help="actually delete")
+    p.set_defaults(func=cmd_delete)
     return parser
 
 

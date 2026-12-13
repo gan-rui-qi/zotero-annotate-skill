@@ -115,6 +115,6 @@ def test_build_items_reports_missing_quote(tmp_path):
 
 
 def test_default_semantics_covers_red_yellow_blue():
-    assert set(za.DEFAULT_SEMANTICS) == {"red", "yellow", "blue"}
+    assert set(za.DEFAULT_SEMANTICS) == {"red", "yellow", "blue", "green"}
     for name in za.DEFAULT_SEMANTICS:
         assert name in za.COLORS

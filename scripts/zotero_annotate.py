@@ -40,7 +40,7 @@ COLORS = {
 
 # Default semantic: red = whole-paper key point, yellow = section key point,
 # blue = key formula or definition.
-DEFAULT_SEMANTICS = {"red": "全文重点", "yellow": "章节重点", "blue": "关键公式"}
+DEFAULT_SEMANTICS = {"red": "全文重点", "yellow": "章节重点", "blue": "关键公式", "green": "图表与呼应"}
 
 
 class ZoteroError(RuntimeError):

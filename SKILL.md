@@ -40,6 +40,7 @@ description: Write Zotero highlights and comments from a JSON annotation plan in
 | `red` | 全文重点：这篇论文的核心主张、核心洞察、核心局限 | 3–4 条 |
 | `yellow` | 章节重点：某一节的关键机制、数字、结论 | 8–12 条 |
 | `blue` | 关键公式与定义：模型等式、符号定义、损失函数 | 2–5 条 |
+| `green` | 图表与正文呼应：每张图一条图注 + 一条正文引用 | 图数 × 2 |
 
 两条排布规则：
 
@@ -48,6 +49,8 @@ description: Write Zotero highlights and comments from a JSON annotation plan in
 - **并列条目成组标。** 论文的三条 insight、四个贡献属于同一层级；只标其中一部分，等于暗示其余不重要。
 
 蓝色标公式时，`quote` 指向公式本身（如 `MultiHead(Q, K, V )`）；公式无法被文本匹配时，退化到它上方那句"我们定义……"并注明是第几式。
+
+图表成对标注：图注说明「图里有什么」，正文说明「为什么在这里看它」，两条都标绿。
 
 公式标在**定义处**，不标首次提及的引言段。同一套推理规则（定义 / 组合 / 合并 / 分支）要成组标全，否则读者会以为缺的那条不重要。
 

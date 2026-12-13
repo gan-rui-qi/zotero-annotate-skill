@@ -313,14 +313,14 @@ def main() -> int:
         colour = entry.get("color", "yellow")
         shot = frame(page, rects, colour, entry.get("comment", ""), f"p{entry['page']}", index, len(chosen))
 
-        # Dissolve through a blank page instead of dipping to black.
+        # Shallow dip: enough to mark the switch, not enough to flash.
         if index > 0:
-            blank = blank_layout(len(chosen))
+            backdrop = vertical_gradient(W, H).convert("RGB")
             prev = frames[-1].convert("RGB")
-            frames.append(Image.blend(prev, blank, 0.62))
-            durations.append(90)
-            frames.append(Image.blend(shot, blank, 0.62))
-            durations.append(90)
+            frames.append(Image.blend(prev, backdrop, 0.42))
+            durations.append(85)
+            frames.append(Image.blend(shot, backdrop, 0.42))
+            durations.append(85)
         frames.append(shot)
         durations.append(1500)
         index += 1

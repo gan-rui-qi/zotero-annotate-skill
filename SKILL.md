@@ -49,6 +49,8 @@ description: Write Zotero highlights and comments from a JSON annotation plan in
 
 蓝色标公式时，`quote` 指向公式本身（如 `MultiHead(Q, K, V )`）；公式无法被文本匹配时，退化到它上方那句"我们定义……"并注明是第几式。
 
+公式标在**定义处**，不标首次提及的引言段。同一套推理规则（定义 / 组合 / 合并 / 分支）要成组标全，否则读者会以为缺的那条不重要。
+
 ## 流程
 
 1. **找 attachment key**

@@ -163,6 +163,26 @@ def page_card(page, rects, colour: str) -> Image.Image:
     return canvas
 
 
+def blank_layout(total: int) -> Image.Image:
+    """Same layout with an empty white card: the dissolve midpoint."""
+    image = vertical_gradient(W, H).convert("RGBA")
+    card = Image.new("RGBA", (W - 2 * M, CARD_H), CARD + (255,))
+    card.putalpha(rounded_mask(card.size, 14))
+    canvas = Image.new("RGBA", (W, CARD_H + 60), (0, 0, 0, 0))
+    shadow = drop_shadow((W - 2 * M, CARD_H), 14)
+    canvas.paste(shadow, (M - 26, CARD_Y - 26), shadow)
+    canvas.paste(card, (M, 0), card)
+    image.alpha_composite(canvas, (0, CARD_Y))
+    draw = ImageDraw.Draw(image)
+    header(draw, "demo · Attention Is All You Need")
+    gap = 16
+    start = W / 2 - (total - 1) * gap / 2
+    for i in range(total):
+        x = start + i * gap
+        draw.ellipse([x - 3, H - 29, x + 3, H - 23], fill=(58, 64, 78))
+    return image.convert("RGB")
+
+
 def frame(page, rects, colour: str, comment: str, label: str, index: int, total: int,
           fade: float = 1.0) -> Image.Image:
     image = vertical_gradient(W, H).convert("RGBA")
@@ -293,14 +313,14 @@ def main() -> int:
         colour = entry.get("color", "yellow")
         shot = frame(page, rects, colour, entry.get("comment", ""), f"p{entry['page']}", index, len(chosen))
 
-        # Dip through the background between pages: no text ghosting.
+        # Dissolve through a blank page instead of dipping to black.
         if index > 0:
-            backdrop = vertical_gradient(W, H).convert("RGB")
+            blank = blank_layout(len(chosen))
             prev = frames[-1].convert("RGB")
-            frames.append(Image.blend(prev, backdrop, 0.88))
-            durations.append(70)
-            frames.append(Image.blend(shot, backdrop, 0.88))
-            durations.append(70)
+            frames.append(Image.blend(prev, blank, 0.62))
+            durations.append(90)
+            frames.append(Image.blend(shot, blank, 0.62))
+            durations.append(90)
         frames.append(shot)
         durations.append(1500)
         index += 1

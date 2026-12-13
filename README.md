@@ -1,83 +1,87 @@
-# zotero-annotate-skill
+# zotero-annotate
 
-把「页号 + 原文句子 + 批注」写成 **Zotero 原生高亮**的 agent skill。适合让 AI 读完论文后，把重点直接标进你的 Zotero 阅读器，而不是丢给你一份 Markdown 摘要。
-
-```text
-JSON 计划  →  逐词定位坐标  →  Zotero 本地 API  →  阅读器里出现高亮 + 批注
-```
+把「页号 + 原文句子 + 批注」写成 **Zotero 原生高亮**的 agent skill。让 AI 读完论文后，把重点直接标回你的 Zotero 阅读器——不是丢给你一份和原文脱节的摘要。
 
 ![demo](docs/demo.gif)
 
 > 动图由真实批注坐标渲染（`docs/make_demo.py`），不是录屏。
->
 > 示例论文：*Attention Is All You Need*（arXiv:1706.03762）。
 
-## 为什么需要它
+## 它解决什么
 
 读完一篇论文，把重点导回 Zotero 有三条路：
 
 | 做法 | 问题 |
 |---|---|
-| 手动高亮 | 论文一多就放弃 |
+| 手点高亮 | 论文一多就放弃 |
 | 让 AI 输出摘要 | 和原文脱节，回头找不到出处 |
-| 本工具 | 高亮落在原文上，带中文批注，可搜索可导出 |
+| **本工具** | 高亮落在原文上，带批注，可搜索、可编辑、可导出 |
 
-Zotero 的批注存在 `zotero.sqlite` 里，不是 PDF 内嵌对象。所以不能靠"改 PDF"实现，必须走本地 API。
+Zotero 的批注存在 `zotero.sqlite` 里，不是 PDF 内嵌对象。所以打开 PDF 改不动它，必须走本地 API——这是本工具存在的技术前提。
 
-## 环境要求
+## 安装
 
-- Zotero **10.x**（本地 API + 写入权限是较新版本才有的）
-- Zotero 设置 → 高级 → 勾选「允许其他应用与本机 Zotero 通信」
-- Python 3.10+
-- `pip install pymupdf`
+作为 DSH skill 安装，把仓库放到 skill 目录即可：
 
-## 快速开始
+```powershell
+git clone https://github.com/gan-rui-qi/zotero-annotate-skill.git `
+  "$env:USERPROFILE\.dsh\skills\zotero-annotate"
+```
+
+macOS / Linux：
 
 ```bash
-git clone <your-repo-url>
-cd zotero-annotate-skill
-pip install pymupdf
-
-# 1. 找到 PDF 在库里的 attachment key
-python scripts/zotero_annotate.py items --query "FM-Agent"
-
-# 2. 写一份计划
-cp examples/example.plan.json /tmp/plan.json
-
-# 3. 干跑：只定位，不写库
-python scripts/zotero_annotate.py plan --pdf /path/to/paper.pdf --plan /tmp/plan.json
-
-# 4. 授权（Zotero 会弹窗，点“允许”）
-KEY=$(python scripts/zotero_annotate.py authorize)
-
-# 5. 写入
-python scripts/zotero_annotate.py write \
-  --pdf /path/to/paper.pdf --plan /tmp/plan.json --key "$KEY"
-
-# 6. 核对
-python scripts/zotero_annotate.py verify --attachment EG86P5HN
+git clone https://github.com/gan-rui-qi/zotero-annotate-skill.git \
+  ~/.dsh/skills/zotero-annotate
 ```
 
-## 计划文件
+新开一个会话生效（skill 目录在会话启动时扫描）。之后说「给这篇论文加批注」就会触发。
 
-```json
-{
-  "attachment": "EG86P5HN",
-  "annotations": [
-    {"page": 1, "quote": "imposing a heavy human burden", "color": "red",
-     "comment": "核心问题：规约成本才是形式化验证的瓶颈"},
-    {"page": 8, "quote": "implies the post-condition of the function", "color": "yellow",
-     "comment": "推理核心：末句后置条件能否蕴含规约后置条件"}
-  ]
-}
+**环境要求**
+
+- Zotero **10.x** 正在运行
+- Zotero 设置 → 高级 → 勾选「允许其他应用与本机 Zotero 通信」
+- `pip install pymupdf`
+
+不想装成 skill 也能单独用 CLI：`python scripts/zotero_annotate.py --help`。
+
+## 三个机制
+
+### 1. 怎么联动 Zotero
+
+```text
+本地 API 127.0.0.1:23119
+   │
+   ├─ POST /api/local/authorize   → Zotero 弹窗，用户点「允许」
+   │                                返回 key（remember=true 可复用）
+   ├─ GET  /api/users/0/items     → 找 PDF 的 attachment key
+   ├─ POST /api/users/0/items?key=… → 写入 annotation 条目
+   └─ DELETE /api/users/0/items/<key>?key=…
 ```
 
-- `page` 从 1 开始
-- `quote` 尽量选**一行以内**的短语：跨行时 PDF 会断字（`im-posing`），匹配会失败
-- `color`：`red` / `yellow` / `green` / `blue` / `purple` / `orange` / `gray`
-- `comment` 一句话说清标注理由
+写入的是 **annotation 条目**（存在 Zotero 数据库里），不是 PDF 内嵌对象。所以 Zotero 阅读器能正常显示、编辑、导出，但用别的 PDF 软件打开原文件看不到。
 
-## 配色约定（推荐）
+删除需要额外带 `If-Unmodified-Since-Version`，`delete` 子命令已处理。
+
+### 2. 怎么定位公式和句子
+
+给定「第几页 + 一句话」，脚本要算出它在页面上的矩形：
+
+```text
+PyMuPDF 取词（含坐标）
+   → 按文本块分组（双栏论文分栏匹配，不会串行）
+   → 在块内做词序列匹配
+   → 得到每行一个矩形
+   → 坐标翻转：y' = 页高 − y（PyMuPDF 左上原点，Zotero 左下）
+```
+
+**公式是特例。** 论文里的公式多由数学字体拼成，文本抽取经常破碎（`PE(pos, 2i)` 抽成 `PE(pos,2i)`，`sin(pos/10000` 直接拆成独立字形）。策略是：
+
+1. 先匹配公式本身（如 `MultiHead(Q, K, V )`、`FFN(x)`）
+2. 匹配不上，退化到它上方那句「我们定义……」，并在批注里注明是第几式
+3. 两行以内的短句最稳；跨行断字（`im-posing`）会把词切开，匹配失败
+
+### 3. 怎么用颜色分层
 
 | 颜色 | 语义 | 条数 |
 |---|---|---|
@@ -86,48 +90,67 @@ python scripts/zotero_annotate.py verify --attachment EG86P5HN
 | 蓝 `#2ea8e5` | 关键公式与定义：模型等式、符号定义 | 2–5 条 |
 | 绿 `#5fb236` | 图表与正文呼应：图注 + 引用处成对 | 图数 × 2 |
 
-红色超过 5 条等于没有重点。**重要章节可以给多条黄**：方法节与实验节每节 2–3 条，过场节可以不给。
+三条排布规则：
+
+- **红色控制在 3–4 条。** 多了等于没有重点。
+- **重要章节可以有多条黄。** 方法节与实验节每节 2–3 条，过场节可以不给。
+- **并列条目成组标。** 三条 insight、四个贡献属于同一层级；只标一部分，等于暗示其余不重要。
+
+公式标在**定义处**，不标首次提及的引言段。图表成对标注：图注说「图里有什么」，正文说「为什么在这里看它」。
+
+## 批注计划
+
+```json
+{
+  "attachment": "EG86P5HN",
+  "annotations": [
+    {"page": 1, "quote": "dispensing with recurrence and convolutions", "color": "red",
+     "comment": "核心主张：完全弃用循环和卷积"},
+    {"page": 4, "quote": "Attention(Q, K, V )", "color": "blue",
+     "comment": "式(1)：QK^T 除以 √dk 再 softmax"},
+    {"page": 3, "quote": "composed of a stack", "color": "yellow",
+     "comment": "§3.1 编码器与解码器各 6 层"}
+  ]
+}
+```
+
+- `page` 从 1 开始，和阅读器显示一致
+- `quote` 一行以内、连续出现；不要跨行
+- `color`：`red` / `yellow` / `blue` / `green` / `purple` / `orange` / `gray`
+
+## 命令
+
+| 命令 | 作用 |
+|---|---|
+| `items --query "标题关键词"` | 找 attachment key |
+| `authorize` | 取本地 API key（Zotero 弹窗） |
+| `plan --pdf X --plan p.json` | 干跑：只定位，不写库 |
+| `write --pdf X --plan p.json --key K` | 写入 |
+| `verify --attachment K` | 列出已有批注 |
+| `delete --attachment K --key K [--yes]` | 清空（重做批注时用） |
+
+先 `plan` 后 `write`：干跑阶段每条都应是 `OK`，出现 `WARN` 就改 `quote`。
 
 ## 排错
 
 | 现象 | 原因 | 解法 |
 |---|---|---|
-| `cannot reach Zotero at 127.0.0.1:23119` | Zotero 没开，或未勾选「允许其他应用通信」 | 开 Zotero；设置 → 高级 → 勾选 |
+| `cannot reach Zotero at 127.0.0.1:23119` | Zotero 没开，或未勾选「允许其他应用通信」 | 开 Zotero；设置 → 高级 |
 | `API key required` | 没带 key，或 key 用 header 传递 | 用 `?key=` 查询参数（脚本已处理） |
-| `Invalid or expired API key` | 授权时 `remember: false`，进程退出即失效 | 用 `remember: true`，且授权与写入在同一进程 |
+| `Invalid or expired API key` | 授权时 `remember: false`，进程退出即失效 | 用 `remember: true`，且授权与写入同一进程 |
 | HTTP 200 但条目消失 | 缺 `annotationSortIndex` | 脚本已自动生成 |
+| 删除报 428 | 缺 `If-Unmodified-Since-Version` | `delete` 子命令已处理 |
 | 高亮位置上下翻转 | 坐标系不同 | PyMuPDF 左上，Zotero 左下；`y' = 页高 - y` |
 | `quote not found` | 跨行断字或引号差异 | 换更短的短语，或去掉首尾词 |
 | 两栏论文高亮错位 | 跨栏匹配 | 脚本按文本块匹配，已避免 |
 
-## 已知边界
+## 边界
 
 - 只写高亮（`highlight`）；下划线、便签、图片未实现
-- 依赖 Zotero 本地 API，因此只能在本机跑，不能远程
-- 需要 PDF 已经在 Zotero 库里（拖进去即可）
-- 不支持 Zotero < 10
+- 只支持 Zotero 10.x：老版本没有本地 API 写入能力
+- 需要 PDF 已经在 Zotero 库里（按 attachment key 定位）
+- 依赖本机 API，不能远程
 
-## 作为 DSH skill 使用
-
-把本仓库放到 `~/.dsh/skills/zotero-annotate/`，agent 就会在「给论文加批注」类任务里自动触发。`SKILL.md` 的 `description` 决定触发时机，正文是执行步骤。
-
-## 生成演示 GIF
-
-```bash
-python docs/make_demo.py --pdf paper.pdf --plan docs/demo.plan.json --out docs/demo.gif
-```
-
-帧由 `za.locate()` 算出的真实矩形绘制，所以演示里的高亮位置和实际写入的一致。
-
-## 测试
-
-```bash
-pip install pymupdf pytest
-python -m pytest tests -v
-```
-
-纯逻辑测试不需要 Zotero；`tests/test_live.py` 需要本机 Zotero，默认跳过，设置 `ZOTERO_LIVE=1` 才运行。
-
-## 许可
+## License
 
 MIT

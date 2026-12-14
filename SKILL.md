@@ -118,7 +118,7 @@ python scripts/zotero_annotate.py delete --attachment EG86P5HN --key "$KEY" --ye
 
 第一条只列出将要删除的条目，第二条才真删。删除前先向用户确认条数。
 
-## 四个坑
+## 六个坑
 
 | 坑 | 现象 | 做法 |
 |---|---|---|

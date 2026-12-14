@@ -40,7 +40,7 @@ COLORS = {
 
 # Default semantic: red = whole-paper key point, yellow = section key point,
 # blue = key formula or definition.
-DEFAULT_SEMANTICS = {"red": "全文重点", "yellow": "章节重点", "blue": "关键公式", "green": "图表与呼应"}
+DEFAULT_SEMANTICS = {"red": "全文重点", "yellow": "章/节重点", "blue": "关键公式", "green": "图表与呼应"}
 
 
 class ZoteroError(RuntimeError):
@@ -140,11 +140,21 @@ def attachment_children(attachment_key: str) -> list[dict[str, Any]]:
     """Annotations of one attachment.
 
     ``/items/<key>/children`` does not return annotation items on the local API,
-    so filter the annotation stream instead.
+    so filter the annotation stream instead. The stream is paginated: a single
+    ``limit=100`` response silently drops annotations once a library holds more
+    than 100 of them.
     """
+    items: list[dict[str, Any]] = []
+    start = 0
+    while True:
+        batch = get_json(f"{USER}/items?itemType=annotation&limit=100&start={start}")
+        if not batch:
+            break
+        items.extend(batch)
+        start += 100
     return [
         item
-        for item in get_json(f"{USER}/items?itemType=annotation&limit=100")
+        for item in items
         if item["data"].get("parentItem") == attachment_key
     ]
 
